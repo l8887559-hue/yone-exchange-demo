@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>大师之心 棱彩召唤 Demo</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #2a2a2a;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    color: #333;
+    padding: 20px;
+  }
+  .stage {
+    position: relative;
+    width: 937px;
+    height: 532px;
+    background: #f2f2f2;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+    overflow: hidden;
+  }
+  .page { position: absolute; inset: 0; transition: opacity .25s; }
+  .page.hidden { opacity: 0; pointer-events: none; }
+  img { display: block; user-select: none; -webkit-user-drag: none; }
+
+  /* ============ 主页 ============ */
+  .top-back  { position:absolute; left: 18px; top: 18px; width: 28px; cursor:pointer; }
+  .top-title { position:absolute; left: 60px; top: 14px; height: 32px; }
+  /* 召唤标题右侧竖分割线 */
+  .top-divider {
+    position:absolute; left: 116px; top: 14px;
+    width: 1px; height: 30px;
+    background: #c8c8c8;
+  }
+  .top-currency { position:absolute; right: 16px; top: 14px; width: 145px; }
+
+  /* 右上活动标题 */
+  .event-title {
+    position: absolute; right: 16px; top: 56px;
+    display: flex; align-items: flex-start; justify-content: flex-end;
+    gap: 4px;
+  }
+  .event-title .name {
+    font-size: 26px; font-weight: 800; color:#2a2a2a; letter-spacing:2px;
+    line-height: 1;
+  }
+  .event-title .sub {
+    margin-top: 4px;
+    font-size: 11px; color:#888;
+    border: 1px solid #b8b8b8;
+    border-radius: 2px;
+    padding: 2px 3px;
+    line-height: 1.15;
+    text-align: center;
+    letter-spacing: 0;
+    white-space: nowrap;
+  }
+  .event-date {
+    position: absolute; right: 16px; top: 92px;
+    font-size: 12px; color:#666;
+  }
+
+  /* 左侧 5 个圆形导航 - 文字横排 */
+  .nav-rail {
+    position: absolute; left: 0; top: 60px;
+    width: 80px;
+  }
+  .nav-rail .nav-item {
+    position: relative;
+    width: 80px;
+    margin-bottom: 12px;
+    display: flex; flex-direction: column; align-items: center;
+    cursor: pointer;
+  }
+  .nav-rail .nav-item .circle {
+    width: 56px; height: 56px;
+  }
+  .nav-rail .nav-item.active .circle {
+    box-shadow: 0 0 0 2px #ff8a1f, 0 0 8px rgba(255,140,40,.45);
+    border-radius: 50%;
+  }
+  .nav-rail .nav-item .tag {
+    position: absolute;
+    left: 6px; top: -4px;
+    width: 24px; height: 24px;
+  }
+  .nav-rail .nav-item .name {
+    font-size: 13px;
+    color: #2a2a2a;
+    text-align: center;
+    line-height: 1.1;
+    margin-top: 4px;
+    letter-spacing: 1px;
+    white-space: nowrap;
+  }
+
+  /* 中央立绘区 - 直接用合成立绘图 */
+  .hero-combined {
+    position: absolute;
+    left: 80px; top: 60px;
+    width: 720px;
+    height: auto;
+    pointer-events: none;
+  }
+
+  /* 召唤提示条 (白色椭圆 + 文字 + UP头像) */
+  .summon-tip {
+    position: absolute;
+    left: 50%; transform: translateX(-50%);
+    bottom: 78px;
+    width: 320px;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  /* 召唤按钮 */
+  .summon-buttons {
+    position: absolute;
+    left: 50%; transform: translateX(-50%);
+    bottom: 18px;
+    display: flex; gap: 30px;
+  }
+  .summon-buttons img { width: 130px; cursor:pointer; }
+  .skip-anim {
+    position: absolute;
+    right: 14px; bottom: 24px;
+    font-size: 12px; color:#555;
+    display:flex; align-items:center; gap:4px;
+  }
+  .skip-anim::before {
+    content:''; width:11px; height:11px; border:1.5px solid #888;
+  }
+
+  /* 折扣卡 - 单卡展示, 比预期图更紧凑 */
+  .discount-slot {
+    position: absolute;
+    right: 14px; top: 130px;
+    width: 168px;
+    cursor: pointer;
+  }
+  .discount-slot:hover { filter: drop-shadow(0 2px 8px rgba(255,180,0,.5)); }
+  .discount-slot img { width: 100%; height: auto; }
+
+  /* ============ 兑换商店 ============ */
+  #pageShop { background: #f2f2f2; }
+  .shop-back  { position:absolute; left: 16px; top: 14px; width: 28px; cursor:pointer; }
+  .shop-title { position:absolute; left: 60px; top: 12px; font-size: 22px; font-weight:700; color:#2a2a2a; }
+
+  /* 顶部 promo - 橙条提示 + 两个商品卡(用 card-shop-* 图素直接展示) */
+  .promo-strip {
+    position: absolute;
+    left: 16px; top: 50px;
+    width: 220px;
+  }
+  .promo-strip img { width: 100%; }
+
+  /* 商品卡热区 (card-shop-*) */
+  .product-card {
+    position: absolute;
+    width: 105px;
+    cursor: pointer;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .product-card.left  { left: 16px;  top: 76px; }
+  .product-card.right { left: 130px; top: 76px; }
+  .product-card .card-img { width: 100%; display: block; }
+  .product-card .price-badge {
+    position: absolute; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,.78);
+    color: #fff; font-size: 11px;
+    padding: 3px 0; text-align: center;
+    pointer-events: none;
+  }
+  .product-card .price-badge .gem {
+    display:inline-block; width:10px; height:10px;
+    background: linear-gradient(135deg,#6cd3ff,#2a9bd8);
+    clip-path: polygon(50% 0,100% 35%,75% 100%,25% 100%,0 35%);
+    vertical-align:middle; margin-right:2px;
+  }
+  .product-card .price-badge .strike {
+    color: #aaa; text-decoration: line-through; font-size: 10px; margin-left: 4px;
+  }
+  .product-card.selected {
+    box-shadow: 0 0 0 2px #ffb000, 0 0 8px rgba(255,176,0,.5);
+  }
+  .product-card:hover { box-shadow: 0 0 0 2px #ffb000; }
+  .owned-mask {
+    position: absolute; inset: 0;
+    background: rgba(0,0,0,.55);
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 32px; font-weight: 700;
+    pointer-events: none;
+  }
+
+  /* 奖励格 - 与商品card宽一致 (105px) */
+  .reward-grid {
+    position: absolute;
+    left: 16px; top: 200px;
+    display: grid;
+    grid-template-columns: 105px 105px;
+    grid-gap: 8px 9px;
+  }
+  .reward-grid img { width: 105px; height: auto; display:block; }
+  .reward-grid .cell { position: relative; }
+  .reward-grid .cell .lbl {
+    position:absolute; bottom: 22px; left:0; right:0; text-align:center;
+    font-size: 9.5px; color:#fff; line-height:1.1;
+    text-shadow: 0 1px 2px rgba(0,0,0,.7);
+    pointer-events:none;
+  }
+  .reward-grid .cell .price {
+    position:absolute; bottom:5px; left:0; right:0; text-align:center;
+    font-size: 11px; color:#fff; font-weight:600;
+    text-shadow: 0 1px 2px rgba(0,0,0,.7);
+    pointer-events:none;
+  }
+  .reward-grid .cell .price .gem {
+    display:inline-block; width:10px; height:10px;
+    background: linear-gradient(135deg,#6cd3ff,#2a9bd8);
+    clip-path: polygon(50% 0,100% 35%,75% 100%,25% 100%,0 35%);
+    vertical-align:middle; margin-right:2px;
+  }
+
+  .shop-hero {
+    position:absolute; left: 280px; top: 20px; width: 540px; height: 500px;
+    pointer-events:none;
+  }
+  .shop-hero img { width:100%; height:100%; object-fit:contain; }
+
+  .shop-name {
+    position:absolute; right:24px; top: 22px;
+    width: 200px; text-align:right;
+    font-size: 28px; font-weight: 800; color:#2a2a2a;
+    letter-spacing: 2px; line-height: 1.4;
+  }
+  .shop-meta {
+    position:absolute; right: 24px; top: 110px; width: 200px;
+    font-size: 12px; color:#ff8a1f; text-align:right;
+  }
+  .shop-desc {
+    position:absolute; right: 24px; top: 130px; width: 200px;
+    font-size: 12px; color:#555; line-height:1.5; text-align:right;
+  }
+
+  /* 兑换按钮 - 统一文字版方案 */
+  .buy-area {
+    position: absolute;
+    right: 24px; bottom: 28px;
+    width: 200px; height: 44px;
+    border: 1.5px solid #cfcfcf;
+    border-radius: 4px;
+    background: #fff;
+    display: flex; align-items: center; justify-content: center;
+    gap: 6px;
+    font-size: 18px; font-weight: 600; color: #333;
+    cursor: pointer;
+    transition: all .12s;
+  }
+  .buy-area:hover:not(.disabled) {
+    background:#fff8e0; border-color:#ffb000;
+    box-shadow: 0 0 0 2px rgba(255,176,0,.25);
+  }
+  .buy-area.disabled {
+    background:#ececec; cursor:not-allowed; color:#888; font-size: 16px;
+  }
+  .buy-area .gem {
+    display: inline-block; width: 16px; height: 16px;
+    background: linear-gradient(135deg,#6cd3ff,#2a9bd8);
+    clip-path: polygon(50% 0,100% 35%,75% 100%,25% 100%,0 35%);
+  }
+  .buy-area .strike {
+    color: #999; text-decoration: line-through;
+    font-size: 14px; font-weight: 500; margin-left: 4px;
+  }
+
+  /* 通用 */
+  .toast {
+    position:fixed; top:30px; left:50%; transform:translateX(-50%);
+    background: rgba(0,0,0,.85); color:#fff;
+    padding: 10px 20px; border-radius:6px; font-size:14px;
+    opacity:0; pointer-events:none; transition: opacity .25s; z-index:100;
+  }
+  .toast.show { opacity:1; }
+  .debug {
+    position:fixed; right:16px; bottom:16px;
+    background: rgba(0,0,0,.78); color:#fff; padding: 10px 14px;
+    border-radius:6px; font-size:12px; line-height:1.6; z-index:50;
+  }
+  .debug button {
+    margin-top:4px; margin-right:4px; padding:4px 8px; font-size:11px;
+    background:#ffb000; border:none; border-radius:3px; cursor:pointer; color:#000;
+  }
+</style>
+</head>
+<body>
+
+<div class="stage" id="stage">
+
+  <!-- ========== 主页 ========== -->
+  <div class="page" id="pageMain">
+
+    <img class="top-back"     src="assets_t/back-arrow.png" />
+    <img class="top-title"    src="assets_t/title-summon.png" />
+    <div class="top-divider"></div>
+    <img class="top-currency" src="assets_t/topbar-currency.png" />
+
+    <!-- 活动标题 大师之心 + (棱彩|召唤) 小竖标 -->
+    <div class="event-title">
+      <span class="name">大师之心</span>
+      <span class="sub">棱彩<br>召唤</span>
+    </div>
+    <div class="event-date">7月9日至8月19日</div>
+
+    <!-- 左侧导航 -->
+    <div class="nav-rail">
+      <div class="nav-item active">
+        <img class="circle" src="assets_t/menu-circle.png" />
+        <img class="tag" src="assets_t/tag-discount.png" />
+        <div class="name">大师之心</div>
+      </div>
+      <div class="nav-item">
+        <img class="circle" src="assets_t/menu-circle.png" />
+        <div class="name">灵魂莲华</div>
+      </div>
+      <div class="nav-item">
+        <img class="circle" src="assets_t/menu-circle.png" />
+        <div class="name">离子火花</div>
+      </div>
+      <div class="nav-item">
+        <img class="circle" src="assets_t/menu-circle.png" />
+        <div class="name">月魄不朽</div>
+      </div>
+      <div class="nav-item">
+        <img class="circle" src="assets_t/menu-circle.png" />
+        <div class="name">至臻回响</div>
+      </div>
+    </div>
+
+    <!-- 立绘 -->
+    <img class="hero-combined" src="assets_t/heros-combined.png" />
+
+    <!-- 召唤提示 (含白底) -->
+    <img class="summon-tip" src="assets_t/tip-special-summon.png" />
+
+    <!-- 召唤按钮 -->
+    <div class="summon-buttons">
+      <img src="assets_t/btn-summon-1.png" />
+      <img src="assets_t/btn-summon-10.png" />
+      <img src="assets_t/btn-summon-100.png" />
+    </div>
+    <div class="skip-anim">跳过动画</div>
+
+    <!-- 折扣卡 (单卡, 三态切换图素) -->
+    <div class="discount-slot" id="discountSlot"></div>
+  </div>
+
+  <!-- ========== 兑换商店 ========== -->
+  <div class="page hidden" id="pageShop">
+    <img class="shop-back" id="btnBack" src="assets_t/back-arrow.png" />
+    <div class="shop-title">兑换商店</div>
+
+    <!-- 顶部促销条(只保留橙色带状提示) -->
+    <img class="promo-strip" src="assets_t/promo-orange-strip.png" />
+
+    <!-- 两个商品卡 -->
+    <div class="product-card left selected" id="selXuancai">
+      <img class="card-img" src="assets_t/card-shop-xuancai.png" />
+    </div>
+    <div class="product-card right" id="selDashi">
+      <img class="card-img" src="assets_t/card-shop-dashi.png" />
+    </div>
+
+    <div class="reward-grid">
+      <div class="cell"><img src="assets_t/item-frame-108.png"/></div>
+      <div class="cell"><img src="assets_t/item-frame-108.png"/></div>
+      <div class="cell"><img src="assets_t/item-bubble-38.png"/></div>
+      <div class="cell"><img src="assets_t/item-bubble-38.png"/></div>
+      <div class="cell"><img src="assets_t/item-emoji.png"/></div>
+      <div class="cell"><img src="assets_t/item-emoji.png"/></div>
+    </div>
+
+    <div class="shop-hero"><img id="heroImg" src="assets_t/yone-xuancai.png" /></div>
+
+    <div class="shop-name" id="shopName">西湖炫彩<br>小小永恩</div>
+    <div class="shop-meta">商品剩余时间：35天02时06分</div>
+    <div class="shop-desc">真正的大师，永远拥有一颗学徒的心。</div>
+
+    <div class="buy-area" id="buyBtn"><img src="assets_t/price-888.png" /></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="debug">
+  <div>状态：<span id="stateLabel">未拥有</span></div>
+  <button id="resetBtn">重置</button>
+  <button id="goShop">→ 商店</button>
+  <button id="goMain">← 主页</button>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const PRICE = {
+  xuancai: { title:'西湖炫彩<br>小小永恩', img:'yone-xuancai.png' },
+  dashi:   { title:'大师<br>小小永恩',     img:'yone-dashi.png' }
+};
+const state = { hasXuancai:false, hasDashi:false, selected:'xuancai' };
+
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 1500);
+}
+
+// 主页折扣卡: 单卡展示
+//  - 都未拥有 → card-none
+//  - 拥有大师 → 展示西湖 (card-mini-xuancai)
+//  - 拥有西湖 → 展示大师 (card-mini-dashi)
+//  - 都拥有 → card-frame-reward
+function renderDiscountSlot() {
+  const slot = $('discountSlot');
+  slot.innerHTML = '';
+  const both = state.hasXuancai && state.hasDashi;
+  const onlyOne = state.hasXuancai !== state.hasDashi;
+  let src, label;
+  if (!state.hasXuancai && !state.hasDashi) {
+    src = 'assets_t/card-none.png';
+    label = '未拥有';
+  } else if (onlyOne) {
+    if (state.hasDashi) {
+      src = 'assets_t/card-mini-xuancai.png';
+      label = '已拥有 大师 → 展示西湖';
+    } else {
+      src = 'assets_t/card-mini-dashi.png';
+      label = '已拥有 西湖 → 展示大师';
+    }
+  } else {
+    src = 'assets_t/card-frame-reward.png';
+    label = '两款都拥有';
+  }
+  const i = document.createElement('img'); i.src = src; slot.appendChild(i);
+  $('stateLabel').textContent = label;
+}
+
+function renderShop() {
+  const cur = state.selected;
+  const owned = cur==='xuancai' ? state.hasXuancai : state.hasDashi;
+  const otherOwned = cur==='xuancai' ? state.hasDashi : state.hasXuancai;
+
+  $('heroImg').src = 'assets_t/' + PRICE[cur].img;
+  $('shopName').innerHTML = PRICE[cur].title;
+
+  $('selXuancai').classList.toggle('selected', cur==='xuancai');
+  $('selDashi').classList.toggle('selected', cur==='dashi');
+
+  renderProductCard($('selXuancai'),'xuancai');
+  renderProductCard($('selDashi'),'dashi');
+
+  const btn = $('buyBtn');
+  btn.classList.toggle('disabled', owned);
+  btn.innerHTML = '';
+  if (owned) {
+    btn.textContent = '已解锁';
+  } else {
+    let newP, oldP;
+    if (cur === 'xuancai') {
+      newP = otherOwned ? 738 : 888;
+      oldP = otherOwned ? 888 : null;
+    } else {
+      newP = otherOwned ? 388 : 538;
+      oldP = otherOwned ? 538 : null;
+    }
+    btn.innerHTML = `<span class="gem"></span><span>${newP}</span>` + (oldP ? `<span class="strike">${oldP}</span>` : '');
+  }
+}
+
+function renderProductCard(el, key) {
+  el.querySelectorAll('.owned-mask, .price-badge').forEach(x=>x.remove());
+  const owned = key==='xuancai' ? state.hasXuancai : state.hasDashi;
+  const otherOwned = key==='xuancai' ? state.hasDashi : state.hasXuancai;
+  if (owned) {
+    const m = document.createElement('div'); m.className='owned-mask'; m.textContent='✓';
+    el.appendChild(m);
+  } else {
+    // 始终显示价格条 (含折扣)
+    const band = document.createElement('div'); band.className='price-badge';
+    let newP, oldP;
+    if (key === 'xuancai') {
+      newP = otherOwned ? 738 : 888;
+      oldP = otherOwned ? 888 : null;
+    } else {
+      newP = otherOwned ? 388 : 538;
+      oldP = otherOwned ? 538 : null;
+    }
+    band.innerHTML = `<span class="gem"></span><b>${newP}</b>` + (oldP ? `<span class="strike">${oldP}</span>` : '');
+    el.appendChild(band);
+  }
+}
+
+function goShop() { $('pageMain').classList.add('hidden'); $('pageShop').classList.remove('hidden'); renderShop(); }
+function goMain() { $('pageShop').classList.add('hidden'); $('pageMain').classList.remove('hidden'); renderDiscountSlot(); }
+
+$('discountSlot').addEventListener('click', goShop);
+$('btnBack').addEventListener('click', goMain);
+$('selXuancai').addEventListener('click', ()=>{ state.selected='xuancai'; renderShop(); });
+$('selDashi').addEventListener('click',   ()=>{ state.selected='dashi';   renderShop(); });
+$('buyBtn').addEventListener('click', ()=>{
+  const cur = state.selected;
+  const owned = cur==='xuancai' ? state.hasXuancai : state.hasDashi;
+  if (owned) return;
+  if (cur==='xuancai') state.hasXuancai=true; else state.hasDashi=true;
+  toast('兑换成功！');
+  renderShop();
+});
+$('resetBtn').addEventListener('click', ()=>{
+  state.hasXuancai=false; state.hasDashi=false; state.selected='xuancai';
+  renderShop(); renderDiscountSlot(); toast('已重置');
+});
+$('goShop').addEventListener('click', goShop);
+$('goMain').addEventListener('click', goMain);
+
+renderDiscountSlot();
+renderShop();
+</script>
+</body>
+</html>
